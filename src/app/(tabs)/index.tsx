@@ -19,18 +19,14 @@ function nomeDoEmail(email?: string) {
     .split("@")[0]
     .split(/[._-]/)
     .filter(Boolean)
-    .map(
-      (parte) => parte[0].toUpperCase() + parte.slice(1)
-    )
+    .map((parte) => parte[0].toUpperCase() + parte.slice(1))
     .join(" ");
 }
-
 
 function iniciais(nome: string) {
   const partes = nome.trim().split(" ");
   const primeira = partes[0]?.[0] ?? "";
-  const ultima =
-    partes.length > 1 ? partes[partes.length - 1][0] : "";
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
 
   return (primeira + ultima).toUpperCase();
 }
@@ -46,15 +42,13 @@ export default function Dashboard() {
   );
 
   const pendentes = encaminhamentos.filter(
-    (encaminhamento) =>
-      encaminhamento.status === "pendente"
+    (encaminhamento) => encaminhamento.status === "pendente"
   ).length;
 
   const nome = nomeDoEmail(sessao?.email);
 
-
   function abrirPerfil() {
-    router.push("/professor/perfil");
+    router.push("/professor/perfil" as any);
   }
 
   return (
@@ -63,7 +57,6 @@ export default function Dashboard() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {}
         <Text style={styles.rotuloSecao}>MEU PERFIL</Text>
 
         <TouchableOpacity
@@ -74,41 +67,25 @@ export default function Dashboard() {
         >
           <View style={styles.perfilCard}>
             <View style={styles.perfilAvatar}>
-              <Text style={styles.perfilIniciais}>
-                {iniciais(nome)}
-              </Text>
+              <Text style={styles.perfilIniciais}>{iniciais(nome)}</Text>
             </View>
 
             <View style={styles.perfilInfo}>
-              <Text
-                style={styles.perfilNome}
-                numberOfLines={1}
-              >
+              <Text style={styles.perfilNome} numberOfLines={1}>
                 {nome}
               </Text>
 
               <View style={styles.perfilLinha}>
-                <FontAwesome5
-                  name="envelope"
-                  size={11}
-                  color="#3d6b8e"
-                />
+                <FontAwesome5 name="envelope" size={11} color="#3d6b8e" />
 
-                <Text
-                  style={styles.perfilEmail}
-                  numberOfLines={1}
-                >
+                <Text style={styles.perfilEmail} numberOfLines={1}>
                   {sessao?.email || "E-mail não informado"}
                 </Text>
               </View>
 
               <View style={styles.perfilTag}>
                 <FontAwesome5
-                  name={
-                    ehProfessora
-                      ? "chalkboard-teacher"
-                      : "user-md"
-                  }
+                  name={ehProfessora ? "chalkboard-teacher" : "user-md"}
                   size={11}
                   color="#244A69"
                 />
@@ -119,27 +96,17 @@ export default function Dashboard() {
               </View>
             </View>
 
-            <FontAwesome5
-              name="chevron-right"
-              size={16}
-              color="#3d6b8e"
-            />
+            <FontAwesome5 name="chevron-right" size={16} color="#3d6b8e" />
           </View>
         </TouchableOpacity>
 
-        {}
         <Text style={styles.rotuloSecao}>RESUMO</Text>
 
-        {}
         <View style={styles.mainCard}>
           <View style={styles.mainTopo}>
             <View style={styles.mainIcone}>
               <FontAwesome5
-                name={
-                  ehProfessora
-                    ? "paper-plane"
-                    : "calendar-check"
-                }
+                name={ehProfessora ? "paper-plane" : "calendar-check"}
                 size={18}
                 color="#fff"
               />
@@ -173,15 +140,10 @@ export default function Dashboard() {
           </View>
         </View>
 
-        {}
         <View style={styles.row}>
           <View style={styles.smallCard}>
             <View style={styles.smallIcone}>
-              <FontAwesome5
-                name="users"
-                size={16}
-                color="#244A69"
-              />
+              <FontAwesome5 name="users" size={16} color="#244A69" />
             </View>
 
             <Text style={styles.smallNumber}>
@@ -189,35 +151,25 @@ export default function Dashboard() {
             </Text>
 
             <Text style={styles.smallTitle}>
-              {ehProfessora
-                ? "Meus Alunos"
-                : "Alunos Acompanhados"}
+              {ehProfessora ? "Meus Alunos" : "Alunos Acompanhados"}
             </Text>
           </View>
 
           <View style={styles.smallCard}>
             <View style={styles.smallIcone}>
               <FontAwesome5
-                name={
-                  ehProfessora
-                    ? "hourglass-half"
-                    : "file-alt"
-                }
+                name={ehProfessora ? "hourglass-half" : "file-alt"}
                 size={16}
                 color="#244A69"
               />
             </View>
 
             <Text style={styles.smallNumber}>
-              {ehProfessora
-                ? String(pendentes).padStart(2, "0")
-                : "05"}
+              {ehProfessora ? String(pendentes).padStart(2, "0") : "05"}
             </Text>
 
             <Text style={styles.smallTitle}>
-              {ehProfessora
-                ? "Pendentes de análise"
-                : "Relatórios Pendentes"}
+              {ehProfessora ? "Pendentes de análise" : "Relatórios Pendentes"}
             </Text>
           </View>
         </View>

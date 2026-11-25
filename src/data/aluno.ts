@@ -1,22 +1,13 @@
+import { supabase } from "../../lib/supabase";
+
 export type Aluno = {
-  id: string;
+  id: string; 
   nome: string;
   curso: string;
-  etapa: number; // ano (1 a 3) ou período (1 a 6, no ADS)
+  etapa: number; 
 };
 
 export const CURSOS = ["Informática", "Energias Renováveis", "ADS"] as const;
-
-export const ALUNOS: Aluno[] = [
-  { id: "1", nome: "João Silva", curso: "Informática", etapa: 1 },
-  { id: "2", nome: "Marília Santos", curso: "Informática", etapa: 2 },
-  { id: "3", nome: "Pedro Lima", curso: "Informática", etapa: 3 },
-  { id: "4", nome: "Carol Oliveira", curso: "ADS", etapa: 1 },
-  { id: "5", nome: "Lucas Ferreira", curso: "ADS", etapa: 4 },
-  { id: "6", nome: "Amanda Costa", curso: "ADS", etapa: 6 },
-  { id: "7", nome: "Ana Clara", curso: "Energias Renováveis", etapa: 1 },
-  { id: "8", nome: "Carlos Souza", curso: "Energias Renováveis", etapa: 3 },
-];
 
 export function filtrarAlunos(
   alunos: Aluno[],
@@ -34,6 +25,43 @@ export function filtrarAlunos(
   );
 }
 
-export function buscarAluno(id: string): Aluno | undefined {
-  return ALUNOS.find((aluno) => aluno.id === id);
+
+function converterLinha(linha: any): Aluno {
+  const turma = Array.isArray(linha.turma) ? linha.turma[0] : linha.turma;
+
+  return {
+    id: String(linha.matricula),
+    nome: linha.nome,
+    curso: turma?.curso ?? "",
+    etapa: turma?.etapa ?? 0,
+  };
+}
+
+export async function carregarAlunos(): Promise<Aluno[]> {
+  const { data, error } = await supabase
+    .from("alunos")
+    .select("matricula, nome, turma:id_turma(curso, etapa)")
+    .order("nome");
+
+  if (error) {
+    console.log("Erro ao carregar alunos:", error.message);
+    return [];
+  }
+  return (data ?? []).map(converterLinha);
+}
+
+export async function carregarAluno(
+  matricula: string
+): Promise<Aluno | undefined> {
+  const { data, error } = await supabase
+    .from("alunos")
+    .select("matricula, nome, turma:id_turma(curso, etapa)")
+    .eq("matricula", matricula)
+    .maybeSingle();
+
+  if (error || !data) {
+    if (error) console.log("Erro ao carregar aluno:", error.message);
+    return undefined;
+  }
+  return converterLinha(data);
 }

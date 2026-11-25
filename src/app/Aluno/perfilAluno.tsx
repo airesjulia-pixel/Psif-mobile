@@ -1,9 +1,16 @@
 import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { buscarAluno } from "@/data/aluno";
+import { Aluno, carregarAluno } from "@/data/aluno";
 import Voltar from "@/components/voltar";
 
 type IconeNome = React.ComponentProps<typeof FontAwesome5>["name"];
@@ -37,7 +44,46 @@ function ItemCard({ icone, titulo, descricao, onPress }: ItemCardProps) {
 
 export default function PerfilAluno() {
   const { alunoId } = useLocalSearchParams<{ alunoId: string }>();
-  const aluno = buscarAluno(alunoId);
+  const router = useRouter();
+
+  const [aluno, setAluno] = useState<Aluno | undefined>();
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregar() {
+      setCarregando(true);
+      const resultado = await carregarAluno(String(alunoId));
+      if (ativo) {
+        setAluno(resultado);
+        setCarregando(false);
+      }
+    }
+
+    carregar();
+
+    return () => {
+      ativo = false;
+    };
+  }, [alunoId]);
+
+  const irPara = (tela: string) =>
+    router.push({
+      pathname: `/Aluno/${tela}` as any,
+      params: { alunoId },
+    });
+
+  if (carregando) {
+    return (
+      <View style={styles.container}>
+        <Voltar />
+        <View style={styles.vazioBox}>
+          <ActivityIndicator size="large" color="#244A69" />
+        </View>
+      </View>
+    );
+  }
 
   if (!aluno) {
     return (
@@ -70,13 +116,10 @@ export default function PerfilAluno() {
 
           <View style={styles.tags}>
             <View style={styles.tag}>
-              <Text style={styles.tagTexto}>{aluno.curso}</Text>
+              <Text style={styles.tagTexto}>{String(aluno.curso)}</Text>
             </View>
             <View style={styles.tag}>
-              <Text style={styles.tagTexto}>
-                {aluno.etapa}
-                {sufixoEtapa}
-              </Text>
+              <Text style={styles.tagTexto}>{`${aluno.etapa}${sufixoEtapa}`}</Text>
             </View>
           </View>
         </View>
@@ -86,21 +129,19 @@ export default function PerfilAluno() {
           icone="file-alt"
           titulo="Dados do aluno"
           descricao="Informações cadastrais"
+          onPress={() => irPara("DadosAluno")}
         />
         <ItemCard
           icone="chart-bar"
           titulo="Relatórios"
           descricao="Evolução e progresso"
-        />
-        <ItemCard
-          icone="edit"
-          titulo="Observações"
-          descricao="Anotações enviadas"
+          onPress={() => irPara("Relatorios")}
         />
         <ItemCard
           icone="history"
           titulo="Histórico"
           descricao="Registros anteriores"
+          onPress={() => irPara("historico")}
         />
       </ScrollView>
     </View>

@@ -5,16 +5,17 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
+  ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 
 import { PERFIS, Perfil, rotuloDoPerfil } from "../../data/perfil";
 import { iniciarSessao } from "../../data/sessao";
+import { supabase } from "../../../lib/supabase";
 
 const COR = {
   azul: "#244A69",
@@ -36,10 +37,49 @@ export default function Login() {
   const [lembrar, setLembrar] = useState(false);
   const [perfil, setPerfil] = useState<Perfil>("professora");
   const [campoAtivo, setCampoAtivo] = useState<"email" | "senha" | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState("");
 
-  function entrar() {
+  async function entrar() {
+    setErro("");
+
+    if (!email.trim() || !senha) {
+      setErro("Preencha e-mail e senha.");
+      return;
+    }
+
+    setCarregando(true);
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password: senha,
+    });
+
+    if (error || !data.user) {
+      setCarregando(false);
+      setErro("E-mail ou senha inválidos.");
+      return;
+    }
+
+
+    const tabela = perfil === "professora" ? "professor" : "psicopedagoga";
+
+    const { data: registro } = await supabase
+      .from(tabela)
+      .select("*")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if (!registro) {
+      await supabase.auth.signOut();
+      setCarregando(false);
+      setErro(`Esta conta não tem acesso como ${rotuloDoPerfil(perfil)}.`);
+      return;
+    }
+
     iniciarSessao({ email: email.trim(), perfil });
-    router.push("./Inicial/deshboard");
+    setCarregando(false);
+    router.replace("/");
   }
 
   return (
@@ -58,8 +98,6 @@ export default function Login() {
         {/* Cabeçalho */}
         <View style={styles.header}>
           <View style={styles.logoCirculo}>
-            {
-          }
             <Text style={styles.logoLetra}>P</Text>
           </View>
 
@@ -157,19 +195,26 @@ export default function Login() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => router.push("./Login/recuperarSenha")}
+              onPress={() => router.push("/Login/recuperarSenha" as any)}
             >
               <Text style={styles.forgot}>Esqueceu a senha?</Text>
             </TouchableOpacity>
           </View>
 
+          {erro !== "" && <Text style={styles.erro}>{erro}</Text>}
+
           <TouchableOpacity
-            style={styles.button}
+            style={[styles.button, carregando && { opacity: 0.7 }]}
             onPress={entrar}
+            disabled={carregando}
             activeOpacity={0.85}
             accessibilityRole="button"
           >
-            <Text style={styles.buttonText} onPress={() => router.push("/")}>Entrar</Text>
+            {carregando ? (
+              <ActivityIndicator color={COR.branco} />
+            ) : (
+              <Text style={styles.buttonText}>Entrar</Text>
+            )}
           </TouchableOpacity>
 
           <Text style={styles.footerText}>
@@ -200,7 +245,6 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
 
-  /* Cabeçalho azul com curva inferior */
   header: {
     width: "100%",
     backgroundColor: COR.azul,
@@ -221,12 +265,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: 4,
     borderColor: "rgba(255,255,255,0.35)",
-  },
-
-  logoImage: {
-    width: 48,
-    height: 48,
-    resizeMode: "contain",
   },
 
   logoLetra: {
@@ -250,7 +288,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
 
-  /* Cartão sobreposto ao cabeçalho */
   card: {
     width: "100%",
     maxWidth: 380,
@@ -328,7 +365,6 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
   },
 
-  /* Seleção de perfil */
   perfilRow: {
     flexDirection: "row",
     gap: 10,
@@ -361,7 +397,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  /* Lembrar-me / Esqueceu a senha */
   optionsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -409,7 +444,13 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  /* Botão principal */
+  erro: {
+    color: "#c0392b",
+    fontSize: 13,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+
   button: {
     backgroundColor: COR.azul,
     paddingVertical: 15,
@@ -436,7 +477,6 @@ const styles = StyleSheet.create({
     color: COR.rodape,
   },
 
-  /* Cadastro */
   registerRow: {
     flexDirection: "row",
     justifyContent: "center",

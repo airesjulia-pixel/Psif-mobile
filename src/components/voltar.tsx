@@ -1,30 +1,38 @@
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
-import { router } from "expo-router";
+import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
+import { useRouter } from "expo-router";
+import React from "react";
+import { Pressable, StyleSheet } from "react-native";
 
-type Props = {
-  onPress?: () => void;
-};
+export default function Voltar() {
+  const router = useRouter();
 
-export default function Voltar({ onPress }: Props) {
   return (
-    <TouchableOpacity
-      testID="voltar"
-      accessibilityRole="button"
-      accessibilityLabel="Voltar"
-      style={styles.botao}
-      onPress={onPress ?? (() => router.back())}
+    <Pressable
+      onPress={() => router.back()}
+      hitSlop={10}
+      style={({ pressed }) => [styles.botao, pressed && styles.pressionado]}
     >
-      <Text style={styles.seta}>←</Text>
-    </TouchableOpacity>
+      <FontAwesome5 name="arrow-left" size={16} color="#244A69" />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   botao: {
-    alignSelf: "flex-start",
-    paddingVertical: 8,
-    paddingRight: 16,
-    marginBottom: 4,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+    elevation: 3,
+    shadowColor: "#244A69",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
-  seta: { fontSize: 26, color: "#2f5d43" },
+  pressionado: {
+    opacity: 0.75,
+  },
 });

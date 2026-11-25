@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -6,10 +6,11 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
+  ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 
-import { ALUNOS, CURSOS, filtrarAlunos } from "@/data/aluno";
+import { Aluno, CURSOS, carregarAlunos, filtrarAlunos } from "@/data/aluno";
 import Voltar from "@/components/voltar";
 
 function etapasDoCurso(curso: string) {
@@ -24,9 +25,31 @@ export default function Alunos() {
   const [etapaSelecionada, setEtapaSelecionada] = useState<number>(1);
   const [pesquisa, setPesquisa] = useState("");
 
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregar() {
+      setCarregando(true);
+      const lista = await carregarAlunos();
+      if (ativo) {
+        setAlunos(lista);
+        setCarregando(false);
+      }
+    }
+
+    carregar();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
   const etapas = etapasDoCurso(cursoSelecionado);
 
-  const alunosFiltrados = filtrarAlunos(ALUNOS, {
+  const alunosFiltrados = filtrarAlunos(alunos, {
     curso: cursoSelecionado,
     etapa: etapaSelecionada,
     pesquisa,
@@ -99,31 +122,41 @@ export default function Alunos() {
           );
         })}
       </View>
+
       <ScrollView showsVerticalScrollIndicator={false}>
-        {alunosFiltrados.length === 0 && (
+        {carregando && (
+          <ActivityIndicator
+            size="large"
+            color="#244A69"
+            style={styles.carregando}
+          />
+        )}
+
+        {!carregando && alunosFiltrados.length === 0 && (
           <Text style={styles.vazio}>Nenhum aluno encontrado.</Text>
         )}
 
-        {alunosFiltrados.map((aluno) => (
-          <TouchableOpacity
-            key={aluno.id}
-            style={styles.card}
-            activeOpacity={0.7}
-            onPress={() => abrirAluno(aluno.id)}
-          >
-            <View style={styles.info}>
-              <Text style={styles.nome}>{aluno.nome}</Text>
-              <View style={styles.tag}>
-                <Text style={styles.tagTexto}>
-                  {aluno.curso} · {aluno.etapa}
-                  {aluno.curso === "ADS" ? "º período" : "º ano"}
-                </Text>
+        {!carregando &&
+          alunosFiltrados.map((aluno) => (
+            <TouchableOpacity
+              key={aluno.id}
+              style={styles.card}
+              activeOpacity={0.7}
+              onPress={() => abrirAluno(aluno.id)}
+            >
+              <View style={styles.info}>
+                <Text style={styles.nome}>{aluno.nome}</Text>
+                <View style={styles.tag}>
+                  <Text style={styles.tagTexto}>
+                    {aluno.curso} · {aluno.etapa}
+                    {aluno.curso === "ADS" ? "º período" : "º ano"}
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            <Text style={styles.seta}>›</Text>
-          </TouchableOpacity>
-        ))}
+              <Text style={styles.seta}>›</Text>
+            </TouchableOpacity>
+          ))}
       </ScrollView>
     </View>
   );
@@ -264,6 +297,10 @@ const styles = StyleSheet.create({
   vazio: {
     color: "#666",
     textAlign: "center",
+    marginTop: 20,
+  },
+
+  carregando: {
     marginTop: 20,
   },
 });

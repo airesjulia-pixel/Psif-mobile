@@ -1,4 +1,3 @@
-
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -17,16 +16,13 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: {
-            backgroundColor,
-          },
+          contentStyle: { backgroundColor },
           animation: "slide_from_right",
           gestureEnabled: true,
         }}
       >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="login" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="Login/login" />
       </Stack>
     </>
   );
