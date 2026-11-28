@@ -1,17 +1,37 @@
 import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { Aluno, carregarAluno } from "@/data/aluno";
 import Voltar from "@/components/voltar";
+import { Aluno, carregarAluno } from "@/data/aluno";
+
+const COR = {
+  marinho: "#1B3A57",
+  primaria: "#244A69",
+  azul: "#3d6b8e",
+  claro: "#EAF3FA",
+  borda: "#C9DAE8",
+  fundo: "#DCEAF5",
+  suave: "#5F7D95",
+  placeholder: "#8AA4BA",
+  branco: "#FFFFFF",
+  dourado: "#C9A227",
+};
+
+const SERIF = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  default: "serif",
+});
 
 type IconeNome = React.ComponentProps<typeof FontAwesome5>["name"];
 
@@ -27,9 +47,11 @@ function ItemCard({ icone, titulo, descricao, onPress }: ItemCardProps) {
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.cardPressionado]}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={titulo}
     >
       <View style={styles.iconeBox}>
-        <FontAwesome5 name={icone} size={18} color="#244A69" />
+        <FontAwesome5 name={icone} size={17} color={COR.primaria} />
       </View>
 
       <View style={styles.cardInfo}>
@@ -37,7 +59,9 @@ function ItemCard({ icone, titulo, descricao, onPress }: ItemCardProps) {
         {descricao && <Text style={styles.cardDescricao}>{descricao}</Text>}
       </View>
 
-      <FontAwesome5 name="chevron-right" size={14} color="#8AA4BA" />
+      <View style={styles.seta}>
+        <FontAwesome5 name="chevron-right" size={12} color={COR.azul} />
+      </View>
     </Pressable>
   );
 }
@@ -79,7 +103,7 @@ export default function PerfilAluno() {
       <View style={styles.container}>
         <Voltar />
         <View style={styles.vazioBox}>
-          <ActivityIndicator size="large" color="#244A69" />
+          <ActivityIndicator size="large" color={COR.primaria} />
         </View>
       </View>
     );
@@ -90,8 +114,17 @@ export default function PerfilAluno() {
       <View style={styles.container}>
         <Voltar />
         <View style={styles.vazioBox}>
-          <FontAwesome5 name="user-slash" size={40} color="#8AA4BA" />
-          <Text style={styles.vazio}>Aluno não encontrado.</Text>
+          <View style={styles.vazioIcone}>
+            <FontAwesome5
+              name="user-slash"
+              size={24}
+              color={COR.placeholder}
+            />
+          </View>
+          <Text style={styles.vazioTitulo}>Aluno não encontrado</Text>
+          <Text style={styles.vazio}>
+            Não foi possível localizar o perfil deste aluno.
+          </Text>
         </View>
       </View>
     );
@@ -107,24 +140,37 @@ export default function PerfilAluno() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.conteudo}
       >
+        {/* Cabeçalho do aluno */}
         <View style={styles.cabecalho}>
-          <View style={styles.avatar}>
-            <FontAwesome5 name="user-graduate" size={30} color="#fff" />
+          <View style={styles.avatarAnel}>
+            <View style={styles.avatar}>
+              <FontAwesome5 name="user-graduate" size={28} color={COR.branco} />
+            </View>
           </View>
 
+          <Text style={styles.rotuloPerfil}>PERFIL DO ALUNO</Text>
           <Text style={styles.nome}>{aluno.nome}</Text>
 
           <View style={styles.tags}>
             <View style={styles.tag}>
+              <FontAwesome5 name="book" size={11} color={COR.branco} />
               <Text style={styles.tagTexto}>{String(aluno.curso)}</Text>
             </View>
             <View style={styles.tag}>
-              <Text style={styles.tagTexto}>{`${aluno.etapa}${sufixoEtapa}`}</Text>
+              <FontAwesome5 name="layer-group" size={11} color={COR.branco} />
+              <Text
+                style={styles.tagTexto}
+              >{`${aluno.etapa}${sufixoEtapa}`}</Text>
             </View>
           </View>
         </View>
 
-        <Text style={styles.rotuloSecao}>ACOMPANHAMENTO</Text>
+        {/* Acompanhamento */}
+        <View style={styles.secaoLinha}>
+          <View style={styles.secaoBarra} />
+          <Text style={styles.rotuloSecao}>ACOMPANHAMENTO</Text>
+        </View>
+
         <ItemCard
           icone="file-alt"
           titulo="Dados do aluno"
@@ -143,6 +189,10 @@ export default function PerfilAluno() {
           descricao="Registros anteriores"
           onPress={() => irPara("historico")}
         />
+
+        <Text style={styles.rodape}>
+          PSIF · Plataforma de Suporte Psicopedagógico
+        </Text>
       </ScrollView>
     </View>
   );
@@ -151,7 +201,7 @@ export default function PerfilAluno() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#DCEAF5",
+    backgroundColor: COR.fundo,
     padding: 20,
   },
 
@@ -159,34 +209,57 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
 
+  /* Cabeçalho */
   cabecalho: {
-    backgroundColor: "#244A69",
-    borderRadius: 20,
-    padding: 22,
+    backgroundColor: COR.marinho,
+    borderRadius: 22,
+    paddingVertical: 24,
+    paddingHorizontal: 22,
     alignItems: "center",
-    marginBottom: 22,
-    elevation: 4,
-    shadowColor: "#244A69",
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    marginBottom: 24,
+    borderBottomWidth: 4,
+    borderBottomColor: COR.dourado,
+    elevation: 5,
+    shadowColor: COR.marinho,
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+  },
+
+  avatarAnel: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 2,
+    borderColor: COR.dourado,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
   },
 
   avatar: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: "#3d6b8e",
+    width: 74,
+    height: 74,
+    borderRadius: 37,
+    backgroundColor: COR.azul,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 12,
+  },
+
+  rotuloPerfil: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    color: "rgba(255,255,255,0.7)",
   },
 
   nome: {
-    fontSize: 26,
+    fontFamily: SERIF,
+    fontSize: 25,
     fontWeight: "bold",
-    color: "#fff",
+    color: COR.branco,
     textAlign: "center",
+    marginTop: 4,
   },
 
   tags: {
@@ -194,43 +267,63 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 8,
-    marginTop: 12,
+    marginTop: 14,
   },
 
   tag: {
-    backgroundColor: "#3d6b8e",
-    borderRadius: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
 
   tagTexto: {
-    color: "#fff",
+    color: COR.branco,
     fontSize: 13,
     fontWeight: "600",
+  },
+
+  /* Seção */
+  secaoLinha: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  secaoBarra: {
+    width: 18,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COR.dourado,
   },
 
   rotuloSecao: {
     fontSize: 12,
     fontWeight: "bold",
-    letterSpacing: 1,
-    color: "#3d6b8e",
-    marginBottom: 8,
+    letterSpacing: 1.2,
+    color: COR.azul,
   },
 
+  /* Cards */
   card: {
     width: "100%",
-    backgroundColor: "#fff",
+    backgroundColor: COR.branco,
     padding: 16,
     borderRadius: 16,
     marginBottom: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: COR.borda,
     borderLeftWidth: 5,
-    borderLeftColor: "#244A69",
+    borderLeftColor: COR.primaria,
     elevation: 3,
-    shadowColor: "#244A69",
+    shadowColor: COR.primaria,
     shadowOpacity: 0.12,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -241,10 +334,10 @@ const styles = StyleSheet.create({
   },
 
   iconeBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#EAF3FA",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: COR.claro,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -254,25 +347,64 @@ const styles = StyleSheet.create({
   },
 
   cardTexto: {
-    fontSize: 16,
+    fontFamily: SERIF,
+    fontSize: 17,
     fontWeight: "bold",
-    color: "#244A69",
+    color: COR.marinho,
   },
 
   cardDescricao: {
     fontSize: 13,
-    color: "#3d6b8e",
+    color: COR.azul,
     marginTop: 2,
   },
 
+  seta: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COR.claro,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  /* Estados */
   vazioBox: {
     alignItems: "center",
-    marginTop: 40,
-    gap: 12,
+    marginTop: 48,
+    gap: 8,
+    paddingHorizontal: 20,
+  },
+
+  vazioIcone: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: COR.branco,
+    borderWidth: 1,
+    borderColor: COR.borda,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+
+  vazioTitulo: {
+    fontFamily: SERIF,
+    fontSize: 17,
+    fontWeight: "bold",
+    color: COR.marinho,
   },
 
   vazio: {
-    color: "#666",
+    color: COR.azul,
     textAlign: "center",
+    lineHeight: 20,
+  },
+
+  rodape: {
+    textAlign: "center",
+    color: COR.suave,
+    fontSize: 11,
+    marginTop: 22,
   },
 });

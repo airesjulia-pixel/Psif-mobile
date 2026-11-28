@@ -1,41 +1,51 @@
+import Feather from "@expo/vector-icons/Feather";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
-  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { router } from "expo-router";
 
-import { PERFIS, Perfil, rotuloDoPerfil } from "../../data/perfil";
-import { iniciarSessao } from "../../data/sessao";
 import { supabase } from "../../../lib/supabase";
+import { iniciarSessao } from "../../data/sessao";
 
 const COR = {
-  azul: "#244A69",
-  azulEscuro: "#162f45",
-  azulClaro: "#e6edf3",
-  fundo: "#f2f5f8",
-  texto: "#1a2733",
-  textoSuave: "#64768a",
-  borda: "#d3dce5",
-  placeholder: "#9aa7b5",
-  rodape: "#8593a3",
+  azul: "#1B3A57",
+  azulEscuro: "#142C43",
+  primaria: "#244A69",
+  azulMedio: "#3d6b8e",
+  claro: "#EAF3FA",
+  fundo: "#DCEAF5",
+  texto: "#1F3345",
+  textoSuave: "#5F7D95",
+  borda: "#C9DAE8",
+  placeholder: "#8AA4BA",
+  rodape: "#5F7D95",
   branco: "#ffffff",
+  dourado: "#C9A227",
+  erro: "#B3261E",
+  erroFundo: "#FDECEA",
 };
+
+const SERIF = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  default: "serif",
+});
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [lembrar, setLembrar] = useState(false);
-  const [perfil, setPerfil] = useState<Perfil>("professora");
   const [campoAtivo, setCampoAtivo] = useState<"email" | "senha" | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
@@ -61,11 +71,9 @@ export default function Login() {
       return;
     }
 
-
-    const tabela = perfil === "professora" ? "professor" : "psicopedagoga";
-
+    // o app é só para professores: a conta precisa estar na tabela "professor"
     const { data: registro } = await supabase
-      .from(tabela)
+      .from("professor")
       .select("*")
       .eq("user_id", data.user.id)
       .maybeSingle();
@@ -73,11 +81,11 @@ export default function Login() {
     if (!registro) {
       await supabase.auth.signOut();
       setCarregando(false);
-      setErro(`Esta conta não tem acesso como ${rotuloDoPerfil(perfil)}.`);
+      setErro("Esta conta não tem acesso ao aplicativo.");
       return;
     }
 
-    iniciarSessao({ email: email.trim(), perfil });
+    iniciarSessao({ email: email.trim(), perfil: "professora" });
     setCarregando(false);
     router.replace("/");
   }
@@ -95,13 +103,16 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
+        {/* Cabeçalho institucional */}
         <View style={styles.header}>
-          <View style={styles.logoCirculo}>
-            <Text style={styles.logoLetra}>P</Text>
+          <View style={styles.logoAnel}>
+            <View style={styles.logoCirculo}>
+              <Text style={styles.logoLetra}>P</Text>
+            </View>
           </View>
 
           <Text style={styles.logo}>PSIF</Text>
+          <View style={styles.divisor} />
           <Text style={styles.subtitle}>
             Plataforma de Suporte Psicopedagógico
           </Text>
@@ -112,32 +123,49 @@ export default function Login() {
           <Text style={styles.titulo}>Bem-vindo(a) de volta</Text>
           <Text style={styles.tituloAjuda}>Entre para acessar sua conta.</Text>
 
-          <Text style={styles.label}>E-mail</Text>
-          <TextInput
-            placeholder="seu.nome@ifpb.edu.br"
-            placeholderTextColor={COR.placeholder}
-            style={[styles.input, campoAtivo === "email" && styles.inputAtivo]}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-            onFocus={() => setCampoAtivo("email")}
-            onBlur={() => setCampoAtivo(null)}
-          />
+          <Text style={styles.label}>E-MAIL</Text>
+          <View
+            style={[
+              styles.inputLinha,
+              campoAtivo === "email" && styles.inputAtivo,
+            ]}
+          >
+            <Feather
+              name="mail"
+              size={17}
+              color={campoAtivo === "email" ? COR.primaria : COR.placeholder}
+            />
+            <TextInput
+              placeholder="seu.nome@ifpb.edu.br"
+              placeholderTextColor={COR.placeholder}
+              style={styles.inputCampo}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              value={email}
+              onChangeText={setEmail}
+              onFocus={() => setCampoAtivo("email")}
+              onBlur={() => setCampoAtivo(null)}
+            />
+          </View>
 
-          <Text style={styles.label}>Senha</Text>
+          <Text style={styles.label}>SENHA</Text>
           <View
             style={[
               styles.inputLinha,
               campoAtivo === "senha" && styles.inputAtivo,
             ]}
           >
+            <Feather
+              name="lock"
+              size={17}
+              color={campoAtivo === "senha" ? COR.primaria : COR.placeholder}
+            />
             <TextInput
               placeholder="Sua senha"
               placeholderTextColor={COR.placeholder}
               secureTextEntry={!mostrarSenha}
-              style={styles.inputSenha}
+              style={styles.inputCampo}
               value={senha}
               onChangeText={setSenha}
               onFocus={() => setCampoAtivo("senha")}
@@ -151,33 +179,12 @@ export default function Login() {
               }
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={styles.mostrar}>
-                {mostrarSenha ? "Ocultar" : "Mostrar"}
-              </Text>
+              <Feather
+                name={mostrarSenha ? "eye-off" : "eye"}
+                size={18}
+                color={COR.textoSuave}
+              />
             </TouchableOpacity>
-          </View>
-
-          <Text style={styles.label}>Entrar como</Text>
-          <View style={styles.perfilRow}>
-            {PERFIS.map((opcao) => {
-              const ativo = perfil === opcao;
-              return (
-                <TouchableOpacity
-                  key={opcao}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: ativo }}
-                  activeOpacity={0.8}
-                  style={[styles.perfilBotao, ativo && styles.perfilBotaoAtivo]}
-                  onPress={() => setPerfil(opcao)}
-                >
-                  <Text
-                    style={[styles.perfilTexto, ativo && styles.perfilTextoAtivo]}
-                  >
-                    {rotuloDoPerfil(opcao)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
           </View>
 
           <View style={styles.optionsRow}>
@@ -189,7 +196,7 @@ export default function Login() {
               activeOpacity={0.7}
             >
               <View style={[styles.checkbox, lembrar && styles.checkboxAtivo]}>
-                {lembrar && <Text style={styles.checkMark}>✓</Text>}
+                {lembrar && <Feather name="check" size={13} color={COR.branco} />}
               </View>
               <Text style={styles.remember}>Lembrar-me</Text>
             </TouchableOpacity>
@@ -201,7 +208,12 @@ export default function Login() {
             </TouchableOpacity>
           </View>
 
-          {erro !== "" && <Text style={styles.erro}>{erro}</Text>}
+          {erro !== "" && (
+            <View style={styles.erroBox}>
+              <Feather name="alert-circle" size={16} color={COR.erro} />
+              <Text style={styles.erro}>{erro}</Text>
+            </View>
+          )}
 
           <TouchableOpacity
             style={[styles.button, carregando && { opacity: 0.7 }]}
@@ -213,13 +225,19 @@ export default function Login() {
             {carregando ? (
               <ActivityIndicator color={COR.branco} />
             ) : (
-              <Text style={styles.buttonText}>Entrar</Text>
+              <>
+                <Text style={styles.buttonText}>Entrar</Text>
+                <Feather name="arrow-right" size={18} color={COR.branco} />
+              </>
             )}
           </TouchableOpacity>
 
-          <Text style={styles.footerText}>
-            Acesso exclusivo para psicopedagogos e professores do IFPB
-          </Text>
+          <View style={styles.footerLinha}>
+            <Feather name="shield" size={12} color={COR.rodape} />
+            <Text style={styles.footerText}>
+              Acesso exclusivo para professores do IFPB
+            </Text>
+          </View>
         </View>
 
         <View style={styles.registerRow}>
@@ -245,6 +263,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
 
+  /* Cabeçalho */
   header: {
     width: "100%",
     backgroundColor: COR.azul,
@@ -253,6 +272,19 @@ const styles = StyleSheet.create({
     paddingBottom: 96,
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
+    borderBottomWidth: 4,
+    borderBottomColor: COR.dourado,
+  },
+
+  logoAnel: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 2,
+    borderColor: COR.dourado,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
   },
 
   logoCirculo: {
@@ -262,91 +294,93 @@ const styles = StyleSheet.create({
     backgroundColor: COR.branco,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14,
-    borderWidth: 4,
-    borderColor: "rgba(255,255,255,0.35)",
   },
 
   logoLetra: {
-    fontSize: 34,
-    fontWeight: "800",
+    fontFamily: SERIF,
+    fontSize: 38,
+    fontWeight: "bold",
     color: COR.azul,
   },
 
   logo: {
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: 3,
+    fontFamily: SERIF,
+    fontSize: 34,
+    fontWeight: "bold",
+    letterSpacing: 5,
     color: COR.branco,
   },
 
+  divisor: {
+    width: 36,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COR.dourado,
+    marginTop: 10,
+    marginBottom: 10,
+  },
+
   subtitle: {
-    marginTop: 4,
     fontSize: 13,
-    color: "rgba(255,255,255,0.8)",
+    letterSpacing: 0.4,
+    color: "rgba(255,255,255,0.82)",
     textAlign: "center",
     paddingHorizontal: 24,
   },
 
+  /* Cartão */
   card: {
     width: "100%",
     maxWidth: 380,
     marginTop: -56,
     backgroundColor: COR.branco,
-    borderRadius: 20,
+    borderRadius: 22,
     paddingHorizontal: 24,
-    paddingVertical: 26,
+    paddingVertical: 28,
+    borderWidth: 1,
+    borderColor: COR.borda,
     shadowColor: COR.azulEscuro,
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.14,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
 
   titulo: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: COR.texto,
+    fontFamily: SERIF,
+    fontSize: 22,
+    fontWeight: "bold",
+    color: COR.azul,
   },
 
   tituloAjuda: {
     fontSize: 13,
     color: COR.textoSuave,
-    marginTop: 2,
-    marginBottom: 22,
+    marginTop: 3,
+    marginBottom: 24,
   },
 
   label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: COR.texto,
-    marginBottom: 6,
-  },
-
-  input: {
-    borderWidth: 1.5,
-    borderColor: COR.borda,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    marginBottom: 16,
-    backgroundColor: COR.branco,
-    fontSize: 15,
-    color: COR.texto,
+    fontSize: 11,
+    fontWeight: "bold",
+    letterSpacing: 1.2,
+    color: COR.azulMedio,
+    marginBottom: 7,
   },
 
   inputLinha: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
     borderWidth: 1.5,
     borderColor: COR.borda,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    marginBottom: 16,
-    backgroundColor: COR.branco,
+    marginBottom: 18,
+    backgroundColor: COR.claro,
   },
 
-  inputSenha: {
+  inputCampo: {
     flex: 1,
     paddingVertical: 13,
     fontSize: 15,
@@ -354,47 +388,8 @@ const styles = StyleSheet.create({
   },
 
   inputAtivo: {
-    borderColor: COR.azul,
-    backgroundColor: "#fafbfd",
-  },
-
-  mostrar: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COR.azul,
-    paddingLeft: 10,
-  },
-
-  perfilRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 20,
-  },
-
-  perfilBotao: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: COR.borda,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderColor: COR.primaria,
     backgroundColor: COR.branco,
-  },
-
-  perfilBotaoAtivo: {
-    borderColor: COR.azul,
-    backgroundColor: COR.azulClaro,
-  },
-
-  perfilTexto: {
-    textAlign: "center",
-    fontSize: 13,
-    color: COR.textoSuave,
-    fontWeight: "500",
-  },
-
-  perfilTextoAtivo: {
-    color: COR.azul,
-    fontWeight: "700",
   },
 
   optionsRow: {
@@ -422,15 +417,8 @@ const styles = StyleSheet.create({
   },
 
   checkboxAtivo: {
-    backgroundColor: COR.azul,
-    borderColor: COR.azul,
-  },
-
-  checkMark: {
-    color: COR.branco,
-    fontSize: 12,
-    fontWeight: "800",
-    lineHeight: 14,
+    backgroundColor: COR.primaria,
+    borderColor: COR.primaria,
   },
 
   remember: {
@@ -440,23 +428,38 @@ const styles = StyleSheet.create({
 
   forgot: {
     fontSize: 13,
-    color: COR.azul,
-    fontWeight: "600",
+    color: COR.primaria,
+    fontWeight: "700",
+  },
+
+  erroBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COR.erroFundo,
+    borderLeftWidth: 4,
+    borderLeftColor: COR.erro,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
   },
 
   erro: {
-    color: "#c0392b",
+    flex: 1,
+    color: COR.erro,
     fontSize: 13,
-    marginBottom: 12,
-    textAlign: "center",
   },
 
   button: {
-    backgroundColor: COR.azul,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: COR.primaria,
     paddingVertical: 15,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 18,
-    shadowColor: COR.azul,
+    shadowColor: COR.primaria,
     shadowOpacity: 0.3,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -465,13 +468,22 @@ const styles = StyleSheet.create({
 
   buttonText: {
     color: COR.branco,
-    textAlign: "center",
     fontWeight: "700",
     fontSize: 16,
+    letterSpacing: 0.3,
+  },
+
+  footerLinha: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: "#E3EDF5",
   },
 
   footerText: {
-    textAlign: "center",
     fontSize: 11,
     lineHeight: 16,
     color: COR.rodape,
@@ -491,7 +503,7 @@ const styles = StyleSheet.create({
 
   registerLink: {
     fontSize: 13,
-    color: COR.azul,
+    color: COR.primaria,
     fontWeight: "700",
   },
 });

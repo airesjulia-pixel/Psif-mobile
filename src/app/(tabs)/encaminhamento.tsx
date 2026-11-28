@@ -20,13 +20,36 @@ import {
 } from "../../data/encaminhamento";
 import { useSessao } from "../../data/sessao";
 
+const COR = {
+  marinho: "#1B3A57",
+  primaria: "#244A69",
+  azul: "#3d6b8e",
+  claro: "#EAF3FA",
+  borda: "#C9DAE8",
+  fundo: "#DCEAF5",
+  texto: "#1F3345",
+  suave: "#5F7D95",
+  placeholder: "#8AA4BA",
+  branco: "#FFFFFF",
+  dourado: "#C9A227",
+  erro: "#B3261E",
+  erroFundo: "#FDECEA",
+  sucesso: "#2E9E6B",
+};
+
+const SERIF = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  default: "serif",
+});
+
 // cor de cada urgência (se surgir uma nova, usa a cor padrão)
 const CORES_URGENCIA: Record<string, string> = {
   baixa: "#2E9E6B",
   media: "#E0A100",
   alta: "#D64545",
 };
-const COR_PADRAO = "#3d6b8e";
+const COR_PADRAO = COR.azul;
 
 export default function EncaminhamentosRecebidos() {
   const sessao = useSessao();
@@ -73,22 +96,27 @@ export default function EncaminhamentosRecebidos() {
       >
         <Voltar />
 
+        {/* Cabeçalho */}
         <View style={styles.cabecalho}>
           <View style={styles.cabecalhoIcone}>
-            <FontAwesome5 name="inbox" size={20} color="#fff" />
+            <FontAwesome5 name="inbox" size={20} color={COR.branco} />
           </View>
           <View style={styles.cabecalhoInfo}>
             <Text style={styles.title}>Encaminhamentos Recebidos</Text>
             <Text style={styles.subtitle}>
               {pendentes.length}{" "}
-              {pendentes.length === 1 ? "pendente" : "pendentes"}
+              {pendentes.length === 1
+                ? "pendente de análise"
+                : "pendentes de análise"}
             </Text>
           </View>
         </View>
 
         {pendentes.length === 0 && (
           <View style={styles.emptyCard}>
-            <FontAwesome5 name="check-circle" size={40} color="#2E9E6B" />
+            <View style={styles.emptyIcone}>
+              <FontAwesome5 name="check" size={22} color={COR.sucesso} />
+            </View>
             <Text style={styles.emptyTitle}>Nenhum encaminhamento pendente</Text>
             <Text style={styles.emptyText}>
               Quando houver um novo encaminhamento, ele aparecerá aqui.
@@ -97,7 +125,8 @@ export default function EncaminhamentosRecebidos() {
         )}
 
         {pendentes.map((encaminhamento) => {
-          const cor = CORES_URGENCIA[String(encaminhamento.urgencia)] ?? COR_PADRAO;
+          const cor =
+            CORES_URGENCIA[String(encaminhamento.urgencia)] ?? COR_PADRAO;
 
           return (
             <View
@@ -131,7 +160,7 @@ export default function EncaminhamentosRecebidos() {
               <Text style={styles.texto}>{encaminhamento.descricao}</Text>
 
               <View style={styles.infoBox}>
-                <FontAwesome5 name="user" size={13} color="#3d6b8e" />
+                <FontAwesome5 name="user" size={13} color={COR.azul} />
                 <Text style={styles.infoLabel}>Professora</Text>
                 <Text style={styles.infoValue} numberOfLines={1}>
                   {encaminhamento.professoraEmail}
@@ -140,14 +169,23 @@ export default function EncaminhamentosRecebidos() {
 
               {selecionado === encaminhamento.id ? (
                 <View style={styles.form}>
-                  <Text style={styles.formTitle}>Responder encaminhamento</Text>
+                  <View style={styles.formCabecalho}>
+                    <View style={styles.formBarra} />
+                    <Text style={styles.formTitle}>
+                      Responder encaminhamento
+                    </Text>
+                  </View>
 
                   <Text style={styles.inputLabel}>PARECER</Text>
                   <View style={styles.campo}>
-                    <FontAwesome5 name="clipboard-check" size={15} color="#3d6b8e" />
+                    <FontAwesome5
+                      name="clipboard-check"
+                      size={15}
+                      color={COR.azul}
+                    />
                     <TextInput
                       placeholder="Digite o parecer..."
-                      placeholderTextColor="#8AA4BA"
+                      placeholderTextColor={COR.placeholder}
                       value={parecer}
                       onChangeText={setParecer}
                       style={styles.input}
@@ -158,7 +196,7 @@ export default function EncaminhamentosRecebidos() {
                   <View style={[styles.campo, styles.campoGrande]}>
                     <TextInput
                       placeholder="Digite as orientações para a professora..."
-                      placeholderTextColor="#8AA4BA"
+                      placeholderTextColor={COR.placeholder}
                       value={orientacoes}
                       onChangeText={setOrientacoes}
                       multiline
@@ -169,10 +207,10 @@ export default function EncaminhamentosRecebidos() {
 
                   <Text style={styles.inputLabel}>RELATÓRIO</Text>
                   <View style={styles.campo}>
-                    <FontAwesome5 name="paperclip" size={15} color="#3d6b8e" />
+                    <FontAwesome5 name="paperclip" size={15} color={COR.azul} />
                     <TextInput
                       placeholder="Relatório anexado (opcional)"
-                      placeholderTextColor="#8AA4BA"
+                      placeholderTextColor={COR.placeholder}
                       value={relatorio}
                       onChangeText={setRelatorio}
                       style={styles.input}
@@ -184,7 +222,7 @@ export default function EncaminhamentosRecebidos() {
                       <FontAwesome5
                         name="exclamation-circle"
                         size={16}
-                        color="#b3261e"
+                        color={COR.erro}
                       />
                       <View style={styles.erroLista}>
                         {erros.map((erro) => (
@@ -201,7 +239,11 @@ export default function EncaminhamentosRecebidos() {
                     activeOpacity={0.85}
                     onPress={() => responder(encaminhamento.id)}
                   >
-                    <FontAwesome5 name="paper-plane" size={15} color="#fff" />
+                    <FontAwesome5
+                      name="paper-plane"
+                      size={15}
+                      color={COR.branco}
+                    />
                     <Text style={styles.buttonText}>Enviar retorno</Text>
                   </TouchableOpacity>
 
@@ -224,13 +266,23 @@ export default function EncaminhamentosRecebidos() {
                     setErros([]);
                   }}
                 >
-                  <Text style={styles.secondaryText}>Responder encaminhamento</Text>
-                  <FontAwesome5 name="chevron-right" size={14} color="#244A69" />
+                  <Text style={styles.secondaryText}>
+                    Responder encaminhamento
+                  </Text>
+                  <FontAwesome5
+                    name="chevron-right"
+                    size={13}
+                    color={COR.primaria}
+                  />
                 </TouchableOpacity>
               )}
             </View>
           );
         })}
+
+        <Text style={styles.rodape}>
+          PSIF · Plataforma de Suporte Psicopedagógico
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -239,7 +291,7 @@ export default function EncaminhamentosRecebidos() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#DCEAF5",
+    backgroundColor: COR.fundo,
   },
 
   content: {
@@ -247,26 +299,29 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
 
+  /* Cabeçalho */
   cabecalho: {
-    backgroundColor: "#244A69",
+    backgroundColor: COR.marinho,
     borderRadius: 20,
-    padding: 20,
+    padding: 18,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     marginBottom: 20,
+    borderBottomWidth: 3,
+    borderBottomColor: COR.dourado,
     elevation: 4,
-    shadowColor: "#244A69",
+    shadowColor: COR.marinho,
     shadowOpacity: 0.25,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
 
   cabecalhoIcone: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: "#3d6b8e",
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: COR.azul,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -276,25 +331,29 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 21,
+    fontFamily: SERIF,
+    fontSize: 22,
     fontWeight: "bold",
-    color: "#fff",
+    color: COR.branco,
   },
 
   subtitle: {
-    color: "#DCEAF5",
+    color: "rgba(255,255,255,0.8)",
     fontSize: 13,
     marginTop: 3,
   },
 
+  /* Cards */
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    backgroundColor: COR.branco,
+    borderRadius: 18,
     padding: 16,
     marginBottom: 14,
+    borderWidth: 1,
+    borderColor: COR.borda,
     borderLeftWidth: 5,
     elevation: 3,
-    shadowColor: "#244A69",
+    shadowColor: COR.primaria,
     shadowOpacity: 0.12,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -309,14 +368,17 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: "#244A69",
+    backgroundColor: COR.marinho,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
+    borderWidth: 2,
+    borderColor: COR.dourado,
   },
 
   avatarText: {
-    color: "#fff",
+    fontFamily: SERIF,
+    color: COR.branco,
     fontSize: 18,
     fontWeight: "bold",
   },
@@ -327,14 +389,15 @@ const styles = StyleSheet.create({
   },
 
   nome: {
+    fontFamily: SERIF,
     fontSize: 17,
     fontWeight: "bold",
-    color: "#244A69",
+    color: COR.marinho,
   },
 
   motivo: {
     fontSize: 13,
-    color: "#3d6b8e",
+    color: COR.azul,
     marginTop: 2,
   },
 
@@ -345,9 +408,11 @@ const styles = StyleSheet.create({
   },
 
   badgeTexto: {
-    color: "#fff",
-    fontSize: 12,
+    color: COR.branco,
+    fontSize: 11,
     fontWeight: "bold",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
   },
 
   divider: {
@@ -357,10 +422,10 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "bold",
-    letterSpacing: 1,
-    color: "#3d6b8e",
+    letterSpacing: 1.2,
+    color: COR.azul,
     marginBottom: 6,
   },
 
@@ -371,7 +436,7 @@ const styles = StyleSheet.create({
   },
 
   infoBox: {
-    backgroundColor: "#EAF3FA",
+    backgroundColor: COR.claro,
     borderRadius: 12,
     padding: 12,
     marginTop: 14,
@@ -382,14 +447,14 @@ const styles = StyleSheet.create({
 
   infoLabel: {
     fontSize: 12,
-    color: "#3d6b8e",
+    color: COR.azul,
   },
 
   infoValue: {
     flex: 1,
     fontSize: 12,
     fontWeight: "600",
-    color: "#244A69",
+    color: COR.primaria,
     textAlign: "right",
   },
 
@@ -397,7 +462,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     minHeight: 48,
     borderWidth: 1.5,
-    borderColor: "#244A69",
+    borderColor: COR.primaria,
     borderRadius: 14,
     paddingHorizontal: 16,
     flexDirection: "row",
@@ -406,27 +471,45 @@ const styles = StyleSheet.create({
   },
 
   secondaryText: {
-    color: "#244A69",
+    color: COR.primaria,
     fontSize: 14,
     fontWeight: "bold",
   },
 
+  /* Formulário de resposta */
   form: {
     marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: "#E3EDF5",
+  },
+
+  formCabecalho: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 16,
+  },
+
+  formBarra: {
+    width: 18,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COR.dourado,
   },
 
   formTitle: {
-    fontSize: 17,
+    fontFamily: SERIF,
+    fontSize: 18,
     fontWeight: "bold",
-    color: "#244A69",
-    marginBottom: 14,
+    color: COR.marinho,
   },
 
   inputLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "bold",
-    letterSpacing: 1,
-    color: "#3d6b8e",
+    letterSpacing: 1.2,
+    color: COR.azul,
     marginBottom: 8,
   },
 
@@ -434,8 +517,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#EAF3FA",
+    backgroundColor: COR.claro,
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COR.borda,
     paddingHorizontal: 14,
     marginBottom: 16,
   },
@@ -448,7 +533,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 13,
     fontSize: 15,
-    color: "#244A69",
+    color: COR.texto,
   },
 
   textArea: {
@@ -460,9 +545,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    backgroundColor: "#FDECEA",
+    backgroundColor: COR.erroFundo,
     borderLeftWidth: 4,
-    borderLeftColor: "#b3261e",
+    borderLeftColor: COR.erro,
     borderRadius: 12,
     padding: 12,
     marginBottom: 14,
@@ -474,12 +559,12 @@ const styles = StyleSheet.create({
   },
 
   erro: {
-    color: "#b3261e",
+    color: COR.erro,
     fontSize: 13,
   },
 
   button: {
-    backgroundColor: "#244A69",
+    backgroundColor: COR.primaria,
     borderRadius: 16,
     paddingVertical: 15,
     flexDirection: "row",
@@ -487,14 +572,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
     elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
+    shadowColor: COR.primaria,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
   },
 
   buttonText: {
-    color: "#fff",
+    color: COR.branco,
     fontSize: 15,
     fontWeight: "bold",
   },
@@ -506,35 +591,56 @@ const styles = StyleSheet.create({
   },
 
   cancelText: {
-    color: "#3d6b8e",
+    color: COR.azul,
     fontSize: 14,
     fontWeight: "bold",
   },
 
+  /* Estado vazio */
   emptyCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    backgroundColor: COR.branco,
+    borderRadius: 18,
     padding: 28,
     alignItems: "center",
     gap: 10,
+    borderWidth: 1,
+    borderColor: COR.borda,
     elevation: 2,
-    shadowColor: "#244A69",
+    shadowColor: COR.primaria,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
 
+  emptyIcone: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#E6F4EC",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+
   emptyTitle: {
-    fontSize: 16,
+    fontFamily: SERIF,
+    fontSize: 17,
     fontWeight: "bold",
-    color: "#244A69",
+    color: COR.marinho,
     textAlign: "center",
   },
 
   emptyText: {
     fontSize: 13,
-    color: "#3d6b8e",
+    color: COR.azul,
     textAlign: "center",
     lineHeight: 19,
+  },
+
+  rodape: {
+    textAlign: "center",
+    color: COR.suave,
+    fontSize: 11,
+    marginTop: 22,
   },
 });

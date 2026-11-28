@@ -1,6 +1,7 @@
-
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
+
+import Voltar from "../../components/voltar";
 
 const COR = {
   marinho: "#1E3A5F",
@@ -20,6 +21,9 @@ export default function Perfil() {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
+      {/* Botão de voltar */}
+      <Voltar />
+
       {/* Cabeçalho */}
       <View style={styles.cabecalho}>
         <View>
