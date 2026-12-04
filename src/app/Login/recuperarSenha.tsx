@@ -23,7 +23,6 @@ const SERIF = Platform.select({
   default: "serif",
 });
 
-// ícone com um marcador dourado discreto na aba ativa
 function IconeAba({
   focado,
   children,
@@ -50,7 +49,6 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        // Cabeçalho institucional: fundo marinho, título em serifa
         headerStyle: {
           backgroundColor: COR.marinho,
           elevation: 0,

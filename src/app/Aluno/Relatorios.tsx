@@ -41,7 +41,6 @@ type Relatorio = {
   recomendacoes: string | null;
 };
 
-// "40", "40%" -> 40 | texto livre ("Bom") -> null
 function progressoNumerico(valor: string | null): number | null {
   if (!valor) return null;
   const n = parseInt(valor.replace("%", "").trim(), 10);
@@ -85,7 +84,7 @@ export default function Relatorios() {
     <View style={styles.container}>
       <Voltar />
 
-      {/* Cabeçalho */}
+      {}
       <View style={styles.hero}>
         <View style={styles.heroIcone}>
           <FontAwesome5 name="chart-bar" size={20} color={COR.branco} />
@@ -211,7 +210,6 @@ const styles = StyleSheet.create({
     padding: 20,
   },
 
-  /* Cabeçalho */
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -302,7 +300,7 @@ const styles = StyleSheet.create({
     color: COR.azul,
   },
 
-  /* Progresso */
+  
   progressoBox: {
     marginTop: 14,
     backgroundColor: COR.claro,
@@ -345,7 +343,7 @@ const styles = StyleSheet.create({
     backgroundColor: COR.primaria,
   },
 
-  /* Blocos de texto */
+
   bloco: {
     marginTop: 14,
     paddingTop: 12,
@@ -373,7 +371,7 @@ const styles = StyleSheet.create({
     color: "#3F4D5C",
   },
 
-  /* Estado vazio */
+
   vazioBox: {
     alignItems: "center",
     marginTop: 36,

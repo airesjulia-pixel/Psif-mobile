@@ -23,7 +23,6 @@ const SERIF = Platform.select({
   default: "serif",
 });
 
-// DADOS DE EXEMPLO: troque pelos reais depois
 const REGISTROS = [
   { id: "1", titulo: "Atendimento psicopedagógico", data: "10/08/2026", descricao: "Conversa sobre dificuldades de atenção." },
   { id: "2", titulo: "Reunião com responsáveis", data: "25/06/2026", descricao: "Alinhamento do plano de acompanhamento." },
@@ -112,7 +111,6 @@ const styles = StyleSheet.create({
     padding: 20,
   },
 
-  /* Cabeçalho */
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -156,7 +154,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
 
-  /* Linha do tempo */
   linha: {
     flexDirection: "row",
     gap: 12,
@@ -196,7 +193,6 @@ const styles = StyleSheet.create({
     marginBottom: -12,
   },
 
-  /* Card */
   card: {
     flex: 1,
     backgroundColor: COR.branco,
@@ -246,7 +242,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  /* Estado vazio */
+
   vazioBox: {
     alignItems: "center",
     marginTop: 36,

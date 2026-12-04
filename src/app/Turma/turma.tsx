@@ -196,7 +196,7 @@ export default function Turma() {
         </View>
       </View>
 
-      {/* Lista */}
+      {}
       {alunosFiltrados.length === 0 && (
         <View style={styles.vazioBox}>
           <View style={styles.vazioIcone}>
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
 
-  /* Cabeçalho */
+
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 
-  /* Pesquisa */
+
   searchBox: {
     flexDirection: "row",
     alignItems: "center",

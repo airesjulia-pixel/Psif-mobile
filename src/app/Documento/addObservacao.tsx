@@ -1,6 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import type { ComponentRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -70,7 +71,6 @@ const URGENCIAS: {
   },
 ];
 
-// sugestões rápidas: a professora pode tocar ou digitar o próprio motivo
 const MOTIVOS_RAPIDOS = [
   "Dificuldade de leitura",
   "Dificuldade de escrita",
@@ -119,6 +119,8 @@ export default function NovaObservacao() {
     alunoId?: string;
   }>();
 
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
   const [alunos, setAlunos] = useState<AlunoItem[]>([]);
   const [carregandoAlunos, setCarregandoAlunos] = useState(true);
 
@@ -136,7 +138,6 @@ export default function NovaObservacao() {
     year: "numeric",
   });
 
-  // carrega a lista de alunos do banco
   useEffect(() => {
     async function carregarAlunos() {
       const { data, error } = await supabase
@@ -150,6 +151,11 @@ export default function NovaObservacao() {
     }
     carregarAlunos();
   }, []);
+
+  // Aplica o aluno vindo pela rota (ex.: quando a tela é aberta pelo perfil)
+  useEffect(() => {
+    if (alunoIdParam) setAlunoId(alunoIdParam);
+  }, [alunoIdParam]);
 
   const alunoSelecionado = alunos.find((a) => a.matricula === alunoId);
 
@@ -169,6 +175,22 @@ export default function NovaObservacao() {
     return problemas;
   }
 
+  // Volta a tela ao estado inicial (usado depois de enviar)
+  function limparFormulario() {
+    setAlunoId("");
+    setBusca("");
+    setMotivo("");
+    setDescricao("");
+    setUrgencia("media");
+    setErros([]);
+
+    // limpa o aluno vindo pela rota (caso a tela tenha sido aberta pelo perfil)
+    router.setParams({ alunoId: "" });
+
+    // volta para o topo, pronta para outra observação
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
   async function enviar() {
     const problemas = validar();
     setErros(problemas);
@@ -176,7 +198,6 @@ export default function NovaObservacao() {
 
     setEnviando(true);
 
-    // matrícula da professora logada
     const { data: auth } = await supabase.auth.getUser();
     const { data: professor } = await supabase
       .from("professor")
@@ -218,6 +239,8 @@ export default function NovaObservacao() {
     setEnviando(false);
 
     if (erroEnc) {
+      // a observação já foi salva; limpa para não duplicar o registro ao reenviar
+      limparFormulario();
       Alert.alert(
         "Atenção",
         "A observação foi salva, mas o encaminhamento não foi enviado.",
@@ -225,8 +248,8 @@ export default function NovaObservacao() {
       return;
     }
 
+    limparFormulario();
     Alert.alert("Pronto", "Observação enviada para a psicopedagoga.");
-    router.back();
   }
 
   return (
@@ -235,6 +258,7 @@ export default function NovaObservacao() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
+        ref={scrollRef}
         style={styles.container}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"

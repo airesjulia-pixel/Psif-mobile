@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
 
-  /* Cabeçalho */
+
   cabecalho: {
     backgroundColor: COR.marinho,
     borderRadius: 22,
@@ -286,7 +286,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  /* Seção */
   secaoLinha: {
     flexDirection: "row",
     alignItems: "center",
@@ -308,7 +307,6 @@ const styles = StyleSheet.create({
     color: COR.azul,
   },
 
-  /* Cards */
   card: {
     width: "100%",
     backgroundColor: COR.branco,
@@ -368,7 +366,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  /* Estados */
+
   vazioBox: {
     alignItems: "center",
     marginTop: 48,

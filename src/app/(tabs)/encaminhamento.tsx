@@ -1,8 +1,12 @@
 import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
-import React, { useState } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,14 +15,18 @@ import {
   View,
 } from "react-native";
 
+import { supabase } from "../../../lib/supabase";
 import Voltar from "../../components/voltar";
-import {
-  responderEncaminhamento,
-  rotuloDaUrgencia,
-  usePendentes,
-  validarRetorno,
-} from "../../data/encaminhamento";
-import { useSessao } from "../../data/sessao";
+
+type Item = {
+  id: string; // usado como chave na tela
+  idBanco: number | string; // id real da linha no Supabase
+  alunoNome: string;
+  motivo: string;
+  urgencia: string;
+  descricao: string;
+  professorNome: string;
+};
 
 const COR = {
   marinho: "#1B3A57",
@@ -51,37 +59,177 @@ const CORES_URGENCIA: Record<string, string> = {
 };
 const COR_PADRAO = COR.azul;
 
+const ROTULOS_URGENCIA: Record<string, string> = {
+  baixa: "Baixa",
+  media: "Média",
+  alta: "Alta",
+};
+
+function rotuloDaUrgencia(urgencia: string) {
+  return ROTULOS_URGENCIA[urgencia] ?? urgencia;
+}
+
+function validarRetorno(dados: { parecer: string; orientacoes: string }) {
+  const problemas: string[] = [];
+  if (!dados.parecer.trim()) problemas.push("Informe o parecer.");
+  if (!dados.orientacoes.trim()) problemas.push("Informe as orientações.");
+  return problemas;
+}
+
 export default function EncaminhamentosRecebidos() {
-  const sessao = useSessao();
-  const pendentes = usePendentes();
+  const [pendentes, setPendentes] = useState<Item[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
 
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [parecer, setParecer] = useState("");
   const [orientacoes, setOrientacoes] = useState("");
   const [relatorio, setRelatorio] = useState("");
   const [erros, setErros] = useState<string[]>([]);
+  const [enviando, setEnviando] = useState(false);
 
-  function responder(id: string) {
-    const dados = {
-      parecer,
-      orientacoes,
-      relatorio,
-    };
+  const carregar = useCallback(async (mostrarLoading = true) => {
+    if (mostrarLoading) setCarregando(true);
+
+    const [resEnc, resAlunos, resObs, resProf] = await Promise.all([
+      supabase
+        .from("encaminhamento")
+        .select("*")
+        .order("data_hora", { ascending: false }),
+      supabase.from("alunos").select("*"),
+      supabase.from("observacao").select("*"),
+      supabase.from("professor").select("*"),
+    ]);
+
+    if (resEnc.error) {
+      console.log("Erro ao carregar encaminhamentos:", resEnc.error.message);
+      setCarregando(false);
+      return;
+    }
+
+    // matrícula -> nome do aluno
+    const nomesAlunos: Record<string, string> = {};
+    (resAlunos.data ?? []).forEach((a: any) => {
+      const matricula = a.matricula ?? a["matrícula"];
+      if (matricula !== undefined && matricula !== null) {
+        nomesAlunos[String(matricula)] = a.nome ?? "";
+      }
+    });
+
+    // matrícula -> nome (ou e-mail) do professor
+    const nomesProf: Record<string, string> = {};
+    (resProf.data ?? []).forEach((p: any) => {
+      const matricula = p.matricula ?? p["matrícula"];
+      if (matricula !== undefined && matricula !== null) {
+        nomesProf[String(matricula)] = p.nome ?? p.email ?? String(matricula);
+      }
+    });
+
+    const observacoes = (resObs.data ?? []) as any[];
+
+    const lista: Item[] = (resEnc.data ?? [])
+      .filter((e: any) => (e.status ?? "pendente") === "pendente")
+      .map((e: any) => {
+        const tempo = e.data_hora ? new Date(e.data_hora).getTime() : 0;
+
+        // a observação é gravada junto com o encaminhamento (mesmo horário)
+        const doMesmoAluno = observacoes.filter(
+          (o) =>
+            String(o.id_aluno) === String(e.id_aluno) &&
+            String(o.id_professor) === String(e.id_professor),
+        );
+        const obs =
+          doMesmoAluno.find(
+            (o) => o.data_hora && new Date(o.data_hora).getTime() === tempo,
+          ) ?? doMesmoAluno[0];
+
+        return {
+          id: String(e.id),
+          idBanco: e.id,
+          alunoNome:
+            nomesAlunos[String(e.id_aluno)] || "Aluno " + String(e.id_aluno),
+          motivo: e.motivo ?? "",
+          urgencia: String(e.urgencia ?? "media").toLowerCase(),
+          descricao: obs?.descricao ?? obs?.["descrição"] ?? "",
+          professorNome:
+            nomesProf[String(e.id_professor)] || String(e.id_professor ?? ""),
+        };
+      });
+
+    setPendentes(lista);
+    setCarregando(false);
+  }, []);
+
+  // Busca ao abrir a tela e atualiza sozinho quando chega um novo
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+
+      const canal = supabase
+        .channel("encaminhamentos-recebidos")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "encaminhamento" },
+          () => carregar(false),
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(canal);
+      };
+    }, [carregar]),
+  );
+
+  async function puxarParaAtualizar() {
+    setAtualizando(true);
+    await carregar(false);
+    setAtualizando(false);
+  }
+
+  async function responder(item: Item) {
+    const dados = { parecer, orientacoes, relatorio };
 
     const problemas = validarRetorno(dados);
-
     if (problemas.length > 0) {
       setErros(problemas);
       return;
     }
 
-    responderEncaminhamento(id, dados, sessao?.email ?? "");
+    setEnviando(true);
+
+    const { data, error } = await supabase
+      .from("encaminhamento")
+      .update({
+        status: "respondido",
+        parecer: parecer.trim(),
+        orientacoes: orientacoes.trim(),
+        relatorio: relatorio.trim() || null,
+        respondido_em: new Date().toISOString(),
+      })
+      .eq("id", item.idBanco)
+      .select("id");
+
+    setEnviando(false);
+
+    if (error) {
+      Alert.alert("Erro", "Não foi possível enviar o retorno: " + error.message);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      Alert.alert(
+        "Sem permissão",
+        "O banco não permitiu atualizar este encaminhamento (policy de UPDATE).",
+      );
+      return;
+    }
 
     setErros([]);
     setParecer("");
     setOrientacoes("");
     setRelatorio("");
     setSelecionado(null);
+    carregar(false);
   }
 
   return (
@@ -93,6 +241,14 @@ export default function EncaminhamentosRecebidos() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={puxarParaAtualizar}
+            tintColor={COR.primaria}
+            colors={[COR.primaria]}
+          />
+        }
       >
         <Voltar />
 
@@ -112,7 +268,15 @@ export default function EncaminhamentosRecebidos() {
           </View>
         </View>
 
-        {pendentes.length === 0 && (
+        {carregando && (
+          <ActivityIndicator
+            size="large"
+            color={COR.primaria}
+            style={{ marginVertical: 24 }}
+          />
+        )}
+
+        {!carregando && pendentes.length === 0 && (
           <View style={styles.emptyCard}>
             <View style={styles.emptyIcone}>
               <FontAwesome5 name="check" size={22} color={COR.sucesso} />
@@ -125,8 +289,7 @@ export default function EncaminhamentosRecebidos() {
         )}
 
         {pendentes.map((encaminhamento) => {
-          const cor =
-            CORES_URGENCIA[String(encaminhamento.urgencia)] ?? COR_PADRAO;
+          const cor = CORES_URGENCIA[encaminhamento.urgencia] ?? COR_PADRAO;
 
           return (
             <View
@@ -157,13 +320,15 @@ export default function EncaminhamentosRecebidos() {
               <View style={styles.divider} />
 
               <Text style={styles.label}>DESCRIÇÃO</Text>
-              <Text style={styles.texto}>{encaminhamento.descricao}</Text>
+              <Text style={styles.texto}>
+                {encaminhamento.descricao || "Sem descrição."}
+              </Text>
 
               <View style={styles.infoBox}>
                 <FontAwesome5 name="user" size={13} color={COR.azul} />
-                <Text style={styles.infoLabel}>Professora</Text>
+                <Text style={styles.infoLabel}>Professor(a)</Text>
                 <Text style={styles.infoValue} numberOfLines={1}>
-                  {encaminhamento.professoraEmail}
+                  {encaminhamento.professorNome}
                 </Text>
               </View>
 
@@ -235,16 +400,23 @@ export default function EncaminhamentosRecebidos() {
                   )}
 
                   <TouchableOpacity
-                    style={styles.button}
+                    style={[styles.button, enviando && { opacity: 0.7 }]}
                     activeOpacity={0.85}
-                    onPress={() => responder(encaminhamento.id)}
+                    disabled={enviando}
+                    onPress={() => responder(encaminhamento)}
                   >
-                    <FontAwesome5
-                      name="paper-plane"
-                      size={15}
-                      color={COR.branco}
-                    />
-                    <Text style={styles.buttonText}>Enviar retorno</Text>
+                    {enviando ? (
+                      <ActivityIndicator color={COR.branco} />
+                    ) : (
+                      <>
+                        <FontAwesome5
+                          name="paper-plane"
+                          size={15}
+                          color={COR.branco}
+                        />
+                        <Text style={styles.buttonText}>Enviar retorno</Text>
+                      </>
+                    )}
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -299,7 +471,6 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
 
-  /* Cabeçalho */
   cabecalho: {
     backgroundColor: COR.marinho,
     borderRadius: 20,
@@ -343,7 +514,6 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 
-  /* Cards */
   card: {
     backgroundColor: COR.branco,
     borderRadius: 18,

@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     marginTop: 40,
   },
 
-  /* Cabeçalho */
+
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -289,7 +289,6 @@ const styles = StyleSheet.create({
     color: COR.azul,
   },
 
-  /* Campos */
   campo: {
     flexDirection: "row",
     alignItems: "center",
@@ -337,7 +336,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 
-  /* Estado vazio */
   vazioBox: {
     alignItems: "center",
     marginTop: 48,

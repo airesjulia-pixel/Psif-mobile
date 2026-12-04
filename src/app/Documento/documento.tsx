@@ -37,7 +37,7 @@ export default function Documentos() {
     setErro("");
 
     try {
-      // O Supabase só é importado quando a consulta é executada no cliente.
+    
       const { supabase } = await import("../../../lib/supabase");
 
       const { data, error } = await supabase

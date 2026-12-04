@@ -239,49 +239,6 @@ export default function Dashboard() {
           </View>
         </View>
 
-        {/* Atalhos (somente professora) */}
-        {ehProfessora && (
-          <>
-            <RotuloSecao texto="ACESSO RÁPIDO" />
-
-            <TouchableOpacity
-              style={styles.atalhoPrincipal}
-              activeOpacity={0.85}
-              onPress={() => router.push("/Documento/addObservacao" as never)}
-              accessibilityRole="button"
-            >
-              <View style={styles.atalhoIcone}>
-                <FontAwesome5 name="plus" size={14} color={COR.marinho} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.atalhoTitulo}>Novo encaminhamento</Text>
-                <Text style={styles.atalhoAjuda}>
-                  Registre uma situação e envie à psicopedagoga
-                </Text>
-              </View>
-              <FontAwesome5 name="chevron-right" size={13} color={COR.fundo} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.atalho}
-              activeOpacity={0.8}
-              onPress={() => router.push("/aluno" as never)}
-              accessibilityRole="button"
-            >
-              <View style={styles.atalhoIconeClaro}>
-                <FontAwesome5 name="users" size={14} color={COR.primaria} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.atalhoTituloClaro}>Ver meus alunos</Text>
-                <Text style={styles.atalhoAjudaClara}>
-                  Consulte perfis e relatórios por turma
-                </Text>
-              </View>
-              <FontAwesome5 name="chevron-right" size={13} color={COR.azul} />
-            </TouchableOpacity>
-          </>
-        )}
-
         <Text style={styles.rodape}>
           PSIF · Plataforma de Suporte Psicopedagógico
         </Text>
@@ -301,7 +258,6 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
 
-  /* Saudação */
   saudacaoBox: {
     marginBottom: 22,
   },
@@ -555,81 +511,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  /* Atalhos */
-  atalhoPrincipal: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    backgroundColor: COR.primaria,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 10,
-    elevation: 4,
-    shadowColor: COR.primaria,
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-  },
-
-  atalhoIcone: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COR.dourado,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  atalhoTitulo: {
-    fontFamily: SERIF,
-    fontSize: 16,
-    fontWeight: "bold",
-    color: COR.branco,
-  },
-
-  atalhoAjuda: {
-    fontSize: 12,
-    color: COR.fundo,
-    marginTop: 2,
-  },
-
-  atalho: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    backgroundColor: COR.branco,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COR.borda,
-  },
-
-  atalhoIconeClaro: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COR.claro,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  atalhoTituloClaro: {
-    fontFamily: SERIF,
-    fontSize: 16,
-    fontWeight: "bold",
-    color: COR.primaria,
-  },
-
-  atalhoAjudaClara: {
-    fontSize: 12,
-    color: COR.suave,
-    marginTop: 2,
-  },
-
   rodape: {
     textAlign: "center",
     color: COR.suave,
     fontSize: 11,
-    marginTop: 26,
+    marginTop: 8,
   },
 });

@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
 
-  /* Cabeçalho */
+ 
   cabecalho: {
     backgroundColor: COR.marinho,
     borderRadius: 20,
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     color: COR.azul,
   },
 
-  /* Botão */
+
   button: {
     backgroundColor: COR.primaria,
     borderRadius: 16,

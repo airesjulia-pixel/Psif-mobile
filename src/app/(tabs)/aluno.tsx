@@ -1,9 +1,10 @@
 import Feather from "@expo/vector-icons/Feather";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ import {
 
 import Voltar from "@/components/voltar";
 import { Aluno, CURSOS, carregarAlunos, filtrarAlunos } from "@/data/aluno";
+import { supabase } from "../../../lib/supabase"; // ajuste o caminho até lib/supabase.ts
 
 const COR = {
   marinho: "#1B3A57",
@@ -58,25 +60,40 @@ export default function Alunos() {
 
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
 
-  useEffect(() => {
-    let ativo = true;
-
-    async function carregar() {
-      setCarregando(true);
-      const lista = await carregarAlunos();
-      if (ativo) {
-        setAlunos(lista);
-        setCarregando(false);
-      }
-    }
-
-    carregar();
-
-    return () => {
-      ativo = false;
-    };
+  const carregar = useCallback(async (mostrarLoading = true) => {
+    if (mostrarLoading) setCarregando(true);
+    const lista = await carregarAlunos();
+    setAlunos(lista);
+    setCarregando(false);
   }, []);
+
+  // Busca ao abrir/voltar para a tela + escuta mudanças em tempo real
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+
+      const canal = supabase
+        .channel("alunos-mudancas")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "alunos" },
+          () => carregar(false)
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(canal);
+      };
+    }, [carregar])
+  );
+
+  async function puxarParaAtualizar() {
+    setAtualizando(true);
+    await carregar(false);
+    setAtualizando(false);
+  }
 
   const etapas = etapasDoCurso(cursoSelecionado);
 
@@ -105,7 +122,7 @@ export default function Alunos() {
       {/* Cabeçalho */}
       <View style={styles.hero}>
         <View style={styles.heroIcone}>
-          <Feather name="users" size={20} color={COR.branco} />
+          <Feather name="users" size={16} color={COR.branco} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Meus Alunos</Text>
@@ -141,55 +158,71 @@ export default function Alunos() {
       </View>
 
       {/* Curso */}
-      <Text style={styles.rotuloFiltro}>Curso</Text>
-      <View style={styles.cursos}>
-        {CURSOS.map((curso) => {
-          const ativo = cursoSelecionado === curso;
-          return (
-            <TouchableOpacity
-              key={curso}
-              testID={`curso-${curso}`}
-              style={[styles.botao, ativo && styles.botaoAtivo]}
-              onPress={() => selecionarCurso(curso)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: ativo }}
-            >
-              <Text style={[styles.botaoTexto, ativo && styles.botaoTextoAtivo]}>
-                {curso}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      <View style={styles.linhaFiltro}>
+        <Text style={styles.rotuloFiltro}>Curso</Text>
+        <View style={styles.cursos}>
+          {CURSOS.map((curso) => {
+            const ativo = cursoSelecionado === curso;
+            return (
+              <TouchableOpacity
+                key={curso}
+                testID={`curso-${curso}`}
+                style={[styles.botao, ativo && styles.botaoAtivo]}
+                onPress={() => selecionarCurso(curso)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+              >
+                <Text
+                  style={[styles.botaoTexto, ativo && styles.botaoTextoAtivo]}
+                >
+                  {curso}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       {/* Etapa */}
-      <Text style={styles.rotuloFiltro}>
-        {cursoSelecionado === "ADS" ? "Período" : "Ano"}
-      </Text>
-      <View style={styles.etapas}>
-        {Array.from({ length: etapas.total }, (_, i) => i + 1).map((n) => {
-          const ativo = etapaSelecionada === n;
-          return (
-            <TouchableOpacity
-              key={n}
-              style={[styles.etapa, ativo && styles.etapaAtiva]}
-              onPress={() => setEtapaSelecionada(n)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: ativo }}
-            >
-              <Text style={[styles.etapaTexto, ativo && styles.etapaTextoAtivo]}>
-                {n}
-                {etapas.rotulo}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      <View style={styles.linhaFiltro}>
+        <Text style={styles.rotuloFiltro}>
+          {cursoSelecionado === "ADS" ? "Período" : "Ano"}
+        </Text>
+        <View style={styles.etapas}>
+          {Array.from({ length: etapas.total }, (_, i) => i + 1).map((n) => {
+            const ativo = etapaSelecionada === n;
+            return (
+              <TouchableOpacity
+                key={n}
+                style={[styles.etapa, ativo && styles.etapaAtiva]}
+                onPress={() => setEtapaSelecionada(n)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+              >
+                <Text
+                  style={[styles.etapaTexto, ativo && styles.etapaTextoAtivo]}
+                >
+                  {n}
+                  {etapas.rotulo}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       {/* Lista */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.lista}
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={puxarParaAtualizar}
+            tintColor={COR.primaria}
+            colors={[COR.primaria]}
+          />
+        }
       >
         {carregando && (
           <ActivityIndicator
@@ -240,32 +273,33 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COR.fundo,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
 
   hero: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 10,
     backgroundColor: COR.marinho,
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 14,
-    borderBottomWidth: 3,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    borderBottomWidth: 2,
     borderBottomColor: COR.dourado,
-    elevation: 4,
+    elevation: 2,
     shadowColor: COR.marinho,
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
   },
 
   heroIcone: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     backgroundColor: COR.azul,
     alignItems: "center",
     justifyContent: "center",
@@ -273,15 +307,15 @@ const styles = StyleSheet.create({
 
   title: {
     fontFamily: SERIF,
-    fontSize: 23,
+    fontSize: 18,
     fontWeight: "bold",
     color: COR.branco,
   },
 
   subtitle: {
     color: "rgba(255,255,255,0.8)",
-    fontSize: 13,
-    marginTop: 3,
+    fontSize: 11,
+    marginTop: 1,
   },
 
   searchBox: {
@@ -289,43 +323,50 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: COR.branco,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COR.borda,
-    paddingHorizontal: 12,
-    marginBottom: 12,
+    paddingHorizontal: 10,
+    marginBottom: 8,
   },
 
   search: {
     flex: 1,
-    paddingVertical: 10,
-    fontSize: 15,
+    paddingVertical: 6,
+    fontSize: 14,
     color: "#1F3345",
   },
 
+  linhaFiltro: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 8,
+  },
+
   rotuloFiltro: {
-    fontSize: 11,
+    width: 56,
+    fontSize: 10,
     fontWeight: "700",
     letterSpacing: 0.8,
     textTransform: "uppercase",
     color: COR.suave,
-    marginBottom: 6,
   },
 
   cursos: {
+    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
+    gap: 6,
   },
 
   botao: {
     backgroundColor: COR.branco,
     borderWidth: 1,
     borderColor: COR.primaria,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 16,
   },
 
   botaoAtivo: {
@@ -343,18 +384,18 @@ const styles = StyleSheet.create({
   },
 
   etapas: {
+    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 14,
+    gap: 6,
   },
 
   etapa: {
     backgroundColor: COR.claro,
     borderWidth: 1,
     borderColor: COR.azul,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 14,
   },
 

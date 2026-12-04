@@ -21,10 +21,10 @@ export default function Perfil() {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      {/* Botão de voltar */}
+      {}
       <Voltar />
 
-      {/* Cabeçalho */}
+      {}
       <View style={styles.cabecalho}>
         <View>
           <Text style={styles.subtitulo}>PSIF • Área do professor</Text>
@@ -79,7 +79,7 @@ export default function Perfil() {
         </View>
       </View>
 
-      {/* Opções */}
+      {}
       <Text style={styles.secaoTitulo}>Minha conta</Text>
 
       <View style={styles.opcoes}>

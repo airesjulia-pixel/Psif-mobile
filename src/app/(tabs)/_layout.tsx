@@ -25,7 +25,7 @@ const SERIF = Platform.select({
   default: "serif",
 });
 
-// ícone com um marcador dourado discreto na aba ativa
+
 function IconeAba({
   focado,
   children,
@@ -50,7 +50,7 @@ export default function TabsLayout() {
     router.replace("/Login/login" as any);
   }
 
-  // Sem login, vai para a tela de login
+ 
   if (!sessao) {
     return <Redirect href={"/Login/login" as any} />;
   }

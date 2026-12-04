@@ -263,7 +263,6 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
 
-  /* Cabeçalho */
   header: {
     width: "100%",
     backgroundColor: COR.azul,
